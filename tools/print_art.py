@@ -122,7 +122,8 @@ html, body { background:#fff; color:#15151c; }
 .body code { font:400 9px var(--mono); background:#f0f0f3; padding:0 .03in; }
 .body a { color:#15151c; text-decoration:none; border-bottom:1px solid #bbb; }
 .body .shot { float:right; width:1.55in; margin:.03in 0 .06in .14in; border:1px solid #15151c; image-rendering:pixelated; background:#000; }
-.body .room { break-inside:avoid; overflow:hidden; }
+.body .room { clear:both; }
+.body .room p { orphans:3; widows:3; }
 """
 
 TITLE = "Hands-on <em>CA</em> Lab"

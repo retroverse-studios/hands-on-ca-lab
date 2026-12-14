@@ -35,7 +35,7 @@ The rules are other people's. Cellular automata begin with John von Neumann and 
 - The Python rule books have checks of their own, among them Rule 30's first rows as printed since 1983. `make test` runs everything.
 - The model of the console the tests run in is part of the kit, so it too was made with generative AI models.
 - The Music box's sound is checked as the values sent to the sound chip. A program cannot say whether it is pleasant.
-- The years and names in the manual's history were written from general knowledge and have not been checked against the papers.
+- The years, names and stories in the manual were checked on the web on 2026-12-14 by a research agent, a generative AI model too, and corrected from its report. [`docs/sources.md`](docs/sources.md) lists each claim, where it was found, and the few that could not be confirmed. I have not read those sources myself.
 
 Mistakes may remain. If you find one, please open an issue or send a pull request: <https://github.com/retroverse-studios/hands-on-ca-lab/issues>.
 
