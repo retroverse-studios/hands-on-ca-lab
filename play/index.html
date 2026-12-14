@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hands-on CA Lab: play in the browser</title>
+<meta name="description" content="Hands-on CA Lab, nine rooms of cellular automata on an Atari 2600, running in the browser.">
+<style>
+:root{--bg:#08080e;--panel:#0e0e18;--line:#22223a;--cell:#8ad88a;--gold:#f0a030;--body:#c9c9d9;--dim:#8a8aa8;--red:#e0503c}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--body);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.45}
+#player{display:grid;grid-template-columns:minmax(0,1fr) 17rem;gap:1.25rem;align-items:start;padding:1rem;min-height:100%}
+@media (max-width:760px){#player{grid-template-columns:1fr}}
+#box{position:relative;width:min(100%,calc((100vh - 2rem)*4/3));aspect-ratio:4/3;margin:0 auto;background:#000;border:1px solid var(--line)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#power{position:absolute;inset:0;margin:auto;width:13em;height:3.2em;background:var(--bg);color:var(--gold);
+       border:2px solid var(--gold);font:inherit;font-size:1.1em;letter-spacing:.12em;cursor:pointer}
+#power:hover{background:var(--gold);color:#140a00}
+#power[disabled]{cursor:default;opacity:.8}
+#box.on #power{display:none}
+.side h3{color:var(--gold);font-size:.85rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin:1.25rem 0 .5rem}
+.side h3:first-child{margin-top:0}
+.controls{width:100%;border-collapse:collapse;font-size:.85rem}
+.controls td{padding:.35rem 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--dim)}
+.controls td:first-child{color:var(--body);white-space:nowrap;padding-right:.75rem}
+kbd{font:.78rem ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;
+    padding:.05rem .35rem;background:var(--panel);color:var(--body)}
+.switches{display:flex;flex-wrap:wrap;gap:.5rem}
+.switches button{background:var(--panel);color:var(--body);border:1px solid var(--line);padding:.55rem .8rem;
+                 font:600 .78rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;cursor:pointer}
+.switches button:hover{border-color:var(--gold);color:var(--gold)}
+.keys{color:var(--dim);font-size:.85rem;margin-top:.6rem}
+#note{color:var(--red);font-size:.85rem;margin-top:.6rem}
+#note:empty{display:none}
+</style>
+</head>
+<body>
+<div id="player">
+  <div id="box">
+    <canvas id="screen" tabindex="0" aria-label="The console's picture. Click it, then use the arrow keys and Space."></canvas>
+    <button id="power">POWER ON</button>
+  </div>
+  <div class="side">
+    <h3>Controls</h3>
+    <table class="controls">
+      <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd></td><td>The stick. Choose a room on the menu, move a room's cursor</td></tr>
+      <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>The stick too</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>Fire. Go into a room, start it from its help page, and what the room says</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>RESET: the room's next board, or the room from the start</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>Space</kbd></td><td>SELECT: back to the menu</td></tr>
+      <tr><td><kbd>P</kbd></td><td>Pause the emulator</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>Full screen</td></tr>
+    </table>
+    <h3>Console</h3>
+    <div class="switches" role="group" aria-label="Console switches">
+      <button id="select" type="button" title="The console's SELECT switch: back to the menu">SELECT</button>
+      <button id="reset" type="button" title="The console's RESET switch: the room's next board, or the room from the start">RESET</button>
+      <button id="full" type="button">FULL SCREEN</button>
+    </div>
+    <p id="note"></p>
+    <p class="keys">Click the picture first, so the keys reach it.</p>
+    <p class="keys">Each room opens on a help page. In most rooms the stick moves a cursor, fire changes what is under it, and RESET brings the next board.</p>
+    <p class="keys">Only the Music box makes sound. Turn it up a little for that room.</p>
+  </div>
+</div>
+
+<script src="stellerator-embedded.js"></script>
+<script>
+(function () {
+  'use strict';
+  var ROM = '../downloads/hands-on-ca-lab.bin';
+  var box = document.getElementById('box'), canvas = document.getElementById('screen');
+  var power = document.getElementById('power'), note = document.getElementById('note');
+  var st = null, panel = null;
+
+  function hold(sw) {                      // a console switch pressed for a moment
+    if (!sw) return;
+    sw.toggle(true);
+    setTimeout(function () { sw.toggle(false); }, 150);
+    canvas.focus();
+  }
+
+  async function start() {
+    if (st) return;
+    power.disabled = true;
+    power.textContent = 'LOADING';
+    try {
+      var S = $6502.Stellerator;
+      var response = await fetch(ROM);
+      if (!response.ok) throw new Error('the ROM did not load: ' + response.status);
+      var rom = new Uint8Array(await response.arrayBuffer());
+      st = new S(canvas, 'worker/stellerator.js', {
+        gamma: 1,
+        scalingMode: S.ScalingMode.qis,
+        tvEmulation: S.TvEmulation.composite,
+        phosphorLevel: 0.5,              // the 96 by 80 picture draws half its columns a frame
+        scanlineLevel: 0.2
+      });
+      // 3E over 64K is not recognised by its size, so the type is given.
+      await st.run(rom, S.TvMode.ntsc, { cartridgeType: 'bankswitch_3E' });
+      panel = st.getControlPanel();
+      box.classList.add('on');
+      canvas.focus();
+      window.addEventListener('resize', function () { st.isFullscreen() || st.resize(); });
+      window.lab = st;
+    } catch (e) {
+      st = null;
+      power.disabled = false;
+      power.textContent = 'POWER ON';
+      note.textContent = 'Could not start: ' + e.message + '. This page has to come from a web server, not from a file.';
+    }
+  }
+
+  power.addEventListener('click', start);
+  document.getElementById('reset').addEventListener('click', function () { hold(panel && panel.reset()); });
+  document.getElementById('select').addEventListener('click', function () { hold(panel && panel.select()); });
+  document.getElementById('full').addEventListener('click', function () { st && st.toggleFullscreen(); });
+  // the keys that play should not scroll the page
+  window.addEventListener('keydown', function (e) {
+    if (st && [32, 37, 38, 39, 40].indexOf(e.keyCode) >= 0 && e.target.tagName !== 'INPUT') e.preventDefault();
+  });
+  // ?autostart=1 powers on without a click: tools/check_page.py uses it.
+  if (new URLSearchParams(location.search).get('autostart') === '1') start();
+})();
+</script>
+</body>
+</html>
