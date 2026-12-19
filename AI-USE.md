@@ -21,6 +21,10 @@ The cartridge is built on the lab kit, copied into [`kit/`](kit/) from [atari-la
 
 I asked for the list of ideas, tried the first one in Python, and decided it should be a lab of rooms and not a set of separate cartridges. I direct the work. I am a long-time watcher of the scene, not a 2600 expert. I check the work by playing it. I do not review the code line by line; the automated checks below do that job.
 
+## The song
+
+*The Only Way to Know*, the song on the game's page, is not in the cartridge. Generative AI models wrote its words, from the manual, and made its music and singing. Michael Borck picked it by ear from three takes. [How the song was made](https://third-voice.retroverse.studio/making-of.html) is told in the Third Voice project, which keeps a song for each game.
+
 ## What AI did not make
 
 The tools the cartridge is built and run with were written by people: the [dasm](https://dasm-assembler.github.io/) assembler and the [Stella](https://stella-emu.github.io/) emulator, and Python. The emulator on the landing page is Stellerator, from [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner. The image model and the painters whose work it learned from are not mine either.
